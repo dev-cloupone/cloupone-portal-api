@@ -9,6 +9,7 @@ import {
 import { AppError, appError } from '../utils/app-error';
 import * as monthlyTimesheetService from './monthly-timesheet.service';
 import { isProjectLockedForDate, LOCK_BYPASS_ROLES, MSG as LOCK_MSG } from './timesheet-lock.service';
+import { defaultAdjustedFields } from './time-entry.service';
 
 const MSG = {
   INVALID_FORMAT: { message: 'Formato inválido. Use .xlsx ou .csv.', code: 'IMPORT_INVALID_FORMAT' },
@@ -670,7 +671,7 @@ export async function confirmImport(
         startTime,
         endTime,
         hours,
-        adjustedHours: hours,
+        ...defaultAdjustedFields(startTime, endTime, hours),
         description: row.description ?? null,
         ticketId: row.ticketId ?? null,
         subphaseId: row.subphaseId,

@@ -21,10 +21,9 @@ const upsertEntrySchema = z.object({
 
 const idSchema = z.string().uuid();
 
-const updateAdjustedHoursSchema = z.object({
-  adjustedHours: z.string()
-    .regex(/^\d+(\.\d{1,2})?$/)
-    .refine((v) => Number(v) > 0 && Number(v) <= 24, 'Horas ajustadas devem estar entre 0 e 24'),
+const updateAdjustedTimeSchema = z.object({
+  adjustedStartTime: z.string().regex(timeRegex, 'Horário de início ajustado inválido (HH:MM)'),
+  adjustedEndTime: z.string().regex(timeRegex, 'Horário de fim ajustado inválido (HH:MM)'),
 });
 
 const getMonthEntries: RequestHandler = async (req, res, next) => {
@@ -120,11 +119,11 @@ const listView: RequestHandler = async (req, res, next) => {
   }
 };
 
-const updateAdjustedHours: RequestHandler = async (req, res, next) => {
+const updateAdjustedTime: RequestHandler = async (req, res, next) => {
   try {
     const { id } = z.object({ id: idSchema }).parse(req.params);
-    const { adjustedHours } = updateAdjustedHoursSchema.parse(req.body);
-    const result = await timeEntryService.updateAdjustedHours(id, adjustedHours, req.userRole!);
+    const { adjustedStartTime, adjustedEndTime } = updateAdjustedTimeSchema.parse(req.body);
+    const result = await timeEntryService.updateAdjustedTime(id, adjustedStartTime, adjustedEndTime, req.userRole!);
     res.json(result);
   } catch (err) {
     next(err);
@@ -138,5 +137,5 @@ export const timeEntryController = {
   remove,
   list,
   listView,
-  updateAdjustedHours,
+  updateAdjustedTime,
 };
