@@ -331,6 +331,14 @@
       "tag": "0045_time_entry_adjusted_time",
       "breakpoints": true,
       "dialect": "postgresql"
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1781856000000,
+      "tag": "0046_fix_adjusted_time_backfill",
+      "breakpoints": true,
+      "dialect": "postgresql"
     }
   ]
 }
