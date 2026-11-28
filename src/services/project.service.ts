@@ -202,6 +202,7 @@ export async function listAllocations(projectId: string) {
     userId: projectAllocations.userId,
     userName: users.name,
     userEmail: users.email,
+    isActive: users.isActive,
     costRate: projectAllocations.costRate,
     billingRate: projectAllocations.billingRate,
     partnerBillingRate: projectAllocations.partnerBillingRate,

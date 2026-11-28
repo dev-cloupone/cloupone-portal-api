@@ -22,6 +22,7 @@ export async function listConsultants(params: PaginationParams) {
       userName: users.name,
       userEmail: users.email,
       userRole: users.role,
+      isActive: users.isActive,
       hourlyRate: consultantProfiles.hourlyRate,
       contractType: consultantProfiles.contractType,
       allowOverlappingEntries: consultantProfiles.allowOverlappingEntries,
@@ -120,6 +121,7 @@ export async function listConsultantsByScope(userId: string, userRole: string, f
     return db.select({
       id: users.id,
       name: users.name,
+      isActive: users.isActive,
     })
       .from(users)
       .innerJoin(consultantProfiles, eq(consultantProfiles.userId, users.id))
@@ -141,6 +143,7 @@ export async function listConsultantsByScope(userId: string, userRole: string, f
     return db.selectDistinct({
       id: users.id,
       name: users.name,
+      isActive: users.isActive,
     })
       .from(users)
       .innerJoin(consultantProfiles, eq(consultantProfiles.userId, users.id))
