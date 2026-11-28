@@ -18,7 +18,7 @@ vi.mock('../../db/schema', () => ({
   },
   clients: { id: 'id', companyName: 'companyName' },
   projectAllocations: { id: 'id', projectId: 'projectId', userId: 'userId', costRate: 'costRate', billingRate: 'billingRate', partnerBillingRate: 'partnerBillingRate', partnerCostRate: 'partnerCostRate', createdAt: 'createdAt', updatedAt: 'updatedAt' },
-  users: { id: 'id', name: 'name', email: 'email' },
+  users: { id: 'id', name: 'name', email: 'email', isActive: 'isActive' },
   consultantProfiles: { userId: 'userId', hourlyRate: 'hourlyRate' },
   projectNotificationSettings: { projectId: 'projectId', userId: 'userId', eventType: 'eventType' },
 }))
@@ -44,7 +44,7 @@ vi.mock('../../db', () => ({
 import {
   listProjects, createProject, updateProject,
   deactivateProject, addAllocation, removeAllocation,
-  updateAllocationRates,
+  updateAllocationRates, listAllocations,
 } from '../project.service'
 import { db } from '../../db'
 
@@ -152,6 +152,24 @@ describe('deactivateProject', () => {
   it('throws 404 when project not found', async () => {
     vi.mocked(db.select).mockReturnValue(createChain([]) as never)
     await expect(deactivateProject('invalid')).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('listAllocations', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('includes isActive for allocated users, active and inactive', async () => {
+    const mockData = [
+      { id: 'a1', projectId: 'p1', userId: 'u1', userName: 'Ana Silva', userEmail: 'ana@test.com', isActive: true, costRate: '100', billingRate: '150', partnerBillingRate: null, partnerCostRate: null, createdAt: new Date() },
+      { id: 'a2', projectId: 'p1', userId: 'u2', userName: 'Carlos Pereira', userEmail: 'carlos@test.com', isActive: false, costRate: '80', billingRate: '120', partnerBillingRate: null, partnerCostRate: null, createdAt: new Date() },
+    ]
+    const chain = createChain(mockData)
+    vi.mocked(db.select).mockReturnValue(chain as never)
+
+    const result = await listAllocations('p1')
+
+    expect(result[0].isActive).toBe(true)
+    expect(result[1].isActive).toBe(false)
   })
 })
 
