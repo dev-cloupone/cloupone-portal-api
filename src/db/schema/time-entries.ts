@@ -12,6 +12,8 @@ export const timeEntries = pgTable('time_entries', {
   startTime: time('start_time').notNull(),
   endTime: time('end_time').notNull(),
   hours: decimal('hours', { precision: 4, scale: 2 }).notNull(),
+  adjustedStartTime: time('adjusted_start_time').notNull(),
+  adjustedEndTime: time('adjusted_end_time').notNull(),
   adjustedHours: decimal('adjusted_hours', { precision: 4, scale: 2 }).notNull(),
   description: text('description'),
   ticketId: uuid('ticket_id').references(() => tickets.id, { onDelete: 'set null' }),

@@ -48,6 +48,10 @@ function roundToFiveMinutes(time: string): string {
   return `${String(finalH).padStart(2, '0')}:${String(finalM).padStart(2, '0')}`;
 }
 
+export function defaultAdjustedFields(startTime: string, endTime: string, hours: string) {
+  return { adjustedStartTime: startTime, adjustedEndTime: endTime, adjustedHours: hours };
+}
+
 function validateTimeRange(startTime: string, endTime: string): void {
   const startMin = timeToMinutes(startTime);
   const endMin = timeToMinutes(endTime);
@@ -387,7 +391,7 @@ export async function upsertTimeEntry(data: UpsertEntryInput) {
     startTime,
     endTime,
     hours,
-    adjustedHours: hours,
+    ...defaultAdjustedFields(startTime, endTime, hours),
     description: data.description ?? null,
     ticketId: data.ticketId ?? null,
     subphaseId: data.subphaseId ?? null,
@@ -417,11 +421,17 @@ export async function deleteTimeEntry(id: string, userId: string, userRole?: str
   await db.delete(timeEntries).where(eq(timeEntries.id, id));
 }
 
-export async function updateAdjustedHours(entryId: string, value: string, actorRole: string) {
+export async function updateAdjustedTime(entryId: string, rawStartTime: string, rawEndTime: string, actorRole: string) {
   if (actorRole !== 'super_admin') throw appError(MIDDLEWARE.INSUFFICIENT_PERMISSIONS, 403);
 
+  const adjustedStartTime = roundToFiveMinutes(rawStartTime);
+  const adjustedEndTime = roundToFiveMinutes(rawEndTime);
+  validateTimeRange(adjustedStartTime, adjustedEndTime);
+
+  const adjustedHours = calculateHours(adjustedStartTime, adjustedEndTime);
+
   const [updated] = await db.update(timeEntries)
-    .set({ adjustedHours: value, updatedAt: new Date() })
+    .set({ adjustedStartTime, adjustedEndTime, adjustedHours, updatedAt: new Date() })
     .where(eq(timeEntries.id, entryId))
     .returning();
 
@@ -687,6 +697,8 @@ export async function listForView(params: ListViewParams, userId: string, userRo
   const entries = userRole === 'super_admin'
     ? await db.select({
         ...baseColumns,
+        adjustedStartTime: timeEntries.adjustedStartTime,
+        adjustedEndTime: timeEntries.adjustedEndTime,
         adjustedHours: timeEntries.adjustedHours,
         billingRate: sql<string>`COALESCE(${projectAllocations.billingRate}, '0.00')`,
         costRate: sql<string>`COALESCE(${projectAllocations.costRate}, '0.00')`,

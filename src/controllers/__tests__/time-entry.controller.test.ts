@@ -8,7 +8,7 @@ vi.mock('../../services/time-entry.service', () => ({
   deleteTimeEntry: vi.fn(),
   listTimeEntries: vi.fn(),
   listForView: vi.fn(),
-  updateAdjustedHours: vi.fn(),
+  updateAdjustedTime: vi.fn(),
 }))
 
 import * as timeEntryService from '../../services/time-entry.service'
@@ -221,22 +221,22 @@ describe('timeEntryController', () => {
     })
   })
 
-  describe('updateAdjustedHours', () => {
+  describe('updateAdjustedTime', () => {
     const validId = '550e8400-e29b-41d4-a716-446655440000'
 
-    it('delegates to timeEntryService.updateAdjustedHours', async () => {
-      const entry = { id: validId, adjustedHours: '5.00' }
-      vi.mocked(timeEntryService.updateAdjustedHours).mockResolvedValue(entry as never)
+    it('delegates to timeEntryService.updateAdjustedTime', async () => {
+      const entry = { id: validId, adjustedStartTime: '09:00', adjustedEndTime: '14:00', adjustedHours: '5.00' }
+      vi.mocked(timeEntryService.updateAdjustedTime).mockResolvedValue(entry as never)
 
       const { req, res, next } = createMocks({
         params: { id: validId },
-        body: { adjustedHours: '5.00' },
+        body: { adjustedStartTime: '09:00', adjustedEndTime: '14:00' },
         userRole: 'super_admin',
       })
 
-      await timeEntryController.updateAdjustedHours(req, res, next)
+      await timeEntryController.updateAdjustedTime(req, res, next)
 
-      expect(timeEntryService.updateAdjustedHours).toHaveBeenCalledWith(validId, '5.00', 'super_admin')
+      expect(timeEntryService.updateAdjustedTime).toHaveBeenCalledWith(validId, '09:00', '14:00', 'super_admin')
       expect(res.json).toHaveBeenCalledWith(entry)
       expect(next).not.toHaveBeenCalled()
     })
@@ -244,37 +244,37 @@ describe('timeEntryController', () => {
     it('calls next on invalid id', async () => {
       const { req, res, next } = createMocks({
         params: { id: 'not-a-uuid' },
-        body: { adjustedHours: '5.00' },
+        body: { adjustedStartTime: '09:00', adjustedEndTime: '14:00' },
       })
 
-      await timeEntryController.updateAdjustedHours(req, res, next)
+      await timeEntryController.updateAdjustedTime(req, res, next)
 
       expect(next).toHaveBeenCalled()
-      expect(timeEntryService.updateAdjustedHours).not.toHaveBeenCalled()
+      expect(timeEntryService.updateAdjustedTime).not.toHaveBeenCalled()
     })
 
-    it('calls next when adjustedHours is out of range', async () => {
+    it('calls next when adjustedStartTime is malformed', async () => {
       const { req, res, next } = createMocks({
         params: { id: validId },
-        body: { adjustedHours: '25.00' },
+        body: { adjustedStartTime: '25:00', adjustedEndTime: '14:00' },
       })
 
-      await timeEntryController.updateAdjustedHours(req, res, next)
+      await timeEntryController.updateAdjustedTime(req, res, next)
 
       expect(next).toHaveBeenCalled()
-      expect(timeEntryService.updateAdjustedHours).not.toHaveBeenCalled()
+      expect(timeEntryService.updateAdjustedTime).not.toHaveBeenCalled()
     })
 
-    it('calls next when adjustedHours is zero', async () => {
+    it('calls next when adjustedEndTime is missing', async () => {
       const { req, res, next } = createMocks({
         params: { id: validId },
-        body: { adjustedHours: '0' },
+        body: { adjustedStartTime: '09:00' },
       })
 
-      await timeEntryController.updateAdjustedHours(req, res, next)
+      await timeEntryController.updateAdjustedTime(req, res, next)
 
       expect(next).toHaveBeenCalled()
-      expect(timeEntryService.updateAdjustedHours).not.toHaveBeenCalled()
+      expect(timeEntryService.updateAdjustedTime).not.toHaveBeenCalled()
     })
   })
 

@@ -10,7 +10,7 @@ vi.mock('drizzle-orm', () => ({
 }))
 
 vi.mock('../../db/schema', () => ({
-  timeEntries: { id: 'id', userId: 'userId', projectId: 'projectId', date: 'date', startTime: 'startTime', endTime: 'endTime', hours: 'hours', description: 'description', ticketId: 'ticketId', subphaseId: 'subphaseId', createdAt: 'createdAt', updatedAt: 'updatedAt' },
+  timeEntries: { id: 'id', userId: 'userId', projectId: 'projectId', date: 'date', startTime: 'startTime', endTime: 'endTime', hours: 'hours', adjustedStartTime: 'adjustedStartTime', adjustedEndTime: 'adjustedEndTime', adjustedHours: 'adjustedHours', description: 'description', ticketId: 'ticketId', subphaseId: 'subphaseId', createdAt: 'createdAt', updatedAt: 'updatedAt' },
   projects: { id: 'id', name: 'name', clientId: 'clientId' },
   projectAllocations: { id: 'id', projectId: 'projectId', userId: 'userId' },
   users: { id: 'id', name: 'name' },

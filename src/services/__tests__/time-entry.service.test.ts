@@ -15,7 +15,7 @@ vi.mock('drizzle-orm', () => ({
 }))
 
 vi.mock('../../db/schema', () => ({
-  timeEntries: { id: 'id', userId: 'userId', projectId: 'projectId', date: 'date', startTime: 'startTime', endTime: 'endTime', hours: 'hours', adjustedHours: 'adjustedHours', description: 'description', ticketId: 'ticketId', subphaseId: 'subphaseId', createdAt: 'createdAt', updatedAt: 'updatedAt' },
+  timeEntries: { id: 'id', userId: 'userId', projectId: 'projectId', date: 'date', startTime: 'startTime', endTime: 'endTime', hours: 'hours', adjustedStartTime: 'adjustedStartTime', adjustedEndTime: 'adjustedEndTime', adjustedHours: 'adjustedHours', description: 'description', ticketId: 'ticketId', subphaseId: 'subphaseId', createdAt: 'createdAt', updatedAt: 'updatedAt' },
   projects: { id: 'id', name: 'name', clientId: 'clientId' },
   projectAllocations: { id: 'id', projectId: 'projectId', userId: 'userId', billingRate: 'billingRate', costRate: 'costRate', partnerBillingRate: 'partnerBillingRate', partnerCostRate: 'partnerCostRate' },
   users: { id: 'id', name: 'name' },
@@ -64,7 +64,7 @@ vi.mock('../../db', () => ({
 import {
   getMonthEntries, getWeekEntries, upsertTimeEntry, deleteTimeEntry,
   listForView, listTimeEntries, listSubphaseTimeEntries, listPhaseTimeEntries,
-  updateAdjustedHours,
+  updateAdjustedTime,
 } from '../time-entry.service'
 import { db } from '../../db'
 
@@ -155,9 +155,11 @@ describe('upsertTimeEntry', () => {
     const valuesCall = insertChain.values.mock.calls[0][0]
     expect(valuesCall.adjustedHours).toBe(valuesCall.hours)
     expect(valuesCall.hours).toBe('1.00')
+    expect(valuesCall.adjustedStartTime).toBe(valuesCall.startTime)
+    expect(valuesCall.adjustedEndTime).toBe(valuesCall.endTime)
   })
 
-  it('edicao nao altera adjustedHours (nao esta presente no set)', async () => {
+  it('edicao nao altera campos ajustados (nao estao presentes no set)', async () => {
     let selectCall = 0
     const existing = { id: 'e1', userId: 'u1', projectId: 'p1', date: '2024-06-10' }
     vi.mocked(db.select).mockImplementation(() => {
@@ -180,6 +182,8 @@ describe('upsertTimeEntry', () => {
 
     const setCall = updateChain.set.mock.calls[0][0]
     expect(setCall).not.toHaveProperty('adjustedHours')
+    expect(setCall).not.toHaveProperty('adjustedStartTime')
+    expect(setCall).not.toHaveProperty('adjustedEndTime')
   })
 
   it('throws error when month is approved (closed)', async () => {
@@ -718,30 +722,60 @@ describe('upsertTimeEntry - additional branches', () => {
   })
 })
 
-describe('updateAdjustedHours', () => {
+describe('updateAdjustedTime', () => {
   beforeEach(() => { vi.clearAllMocks() })
 
-  it('atualiza adjustedHours quando o ator e super_admin', async () => {
-    const updateChain = createChain([{ id: 'e1', adjustedHours: '5.00' }])
+  it('atualiza adjustedStartTime/adjustedEndTime/adjustedHours quando o ator e super_admin', async () => {
+    const updateChain = createChain([{ id: 'e1', adjustedStartTime: '09:00', adjustedEndTime: '14:00', adjustedHours: '5.00' }])
     vi.mocked(db.update).mockReturnValue(updateChain as never)
 
-    const result = await updateAdjustedHours('e1', '5.00', 'super_admin')
-    expect(result).toEqual({ id: 'e1', adjustedHours: '5.00' })
-    expect(updateChain.set).toHaveBeenCalledWith(expect.objectContaining({ adjustedHours: '5.00' }))
+    const result = await updateAdjustedTime('e1', '09:00', '14:00', 'super_admin')
+    expect(result).toEqual({ id: 'e1', adjustedStartTime: '09:00', adjustedEndTime: '14:00', adjustedHours: '5.00' })
+    expect(updateChain.set).toHaveBeenCalledWith(expect.objectContaining({
+      adjustedStartTime: '09:00', adjustedEndTime: '14:00', adjustedHours: '5.00',
+    }))
   })
 
   it('rejeita quando o ator nao e super_admin', async () => {
-    await expect(updateAdjustedHours('e1', '5.00', 'gestor'))
+    await expect(updateAdjustedTime('e1', '09:00', '14:00', 'gestor'))
       .rejects.toMatchObject({ status: 403 })
-    await expect(updateAdjustedHours('e1', '5.00', 'consultor'))
+    await expect(updateAdjustedTime('e1', '09:00', '14:00', 'consultor'))
       .rejects.toMatchObject({ status: 403 })
     expect(db.update).not.toHaveBeenCalled()
+  })
+
+  it('rejeita quando adjustedStartTime nao e anterior a adjustedEndTime', async () => {
+    await expect(updateAdjustedTime('e1', '14:00', '09:00', 'super_admin'))
+      .rejects.toMatchObject({ status: 400 })
+    expect(db.update).not.toHaveBeenCalled()
+  })
+
+  it('rejeita quando adjustedStartTime e igual a adjustedEndTime (duracao zero)', async () => {
+    await expect(updateAdjustedTime('e1', '09:00', '09:00', 'super_admin'))
+      .rejects.toMatchObject({ status: 400 })
+    expect(db.update).not.toHaveBeenCalled()
+  })
+
+  it('rejeita quando o intervalo ajustado e menor que 15 minutos', async () => {
+    await expect(updateAdjustedTime('e1', '09:00', '09:01', 'super_admin'))
+      .rejects.toMatchObject({ status: 400 })
+    expect(db.update).not.toHaveBeenCalled()
+  })
+
+  it('arredonda os horarios ajustados para multiplos de 5 minutos antes de salvar', async () => {
+    const updateChain = createChain([{ id: 'e1', adjustedStartTime: '09:05', adjustedEndTime: '14:10', adjustedHours: '5.08' }])
+    vi.mocked(db.update).mockReturnValue(updateChain as never)
+
+    await updateAdjustedTime('e1', '09:03', '14:08', 'super_admin')
+    expect(updateChain.set).toHaveBeenCalledWith(expect.objectContaining({
+      adjustedStartTime: '09:05', adjustedEndTime: '14:10',
+    }))
   })
 
   it('retorna 404 quando o apontamento nao existe', async () => {
     vi.mocked(db.update).mockReturnValue(createChain([]) as never)
 
-    await expect(updateAdjustedHours('e-missing', '5.00', 'super_admin'))
+    await expect(updateAdjustedTime('e-missing', '09:00', '14:00', 'super_admin'))
       .rejects.toMatchObject({ status: 404 })
   })
 })
@@ -755,6 +789,8 @@ describe('listForView', () => {
     await listForView({ month: '2024-06', all: true }, 'admin1', 'super_admin')
 
     const selectArg = vi.mocked(db.select).mock.calls[0][0] as Record<string, unknown>
+    expect(selectArg).toHaveProperty('adjustedStartTime')
+    expect(selectArg).toHaveProperty('adjustedEndTime')
     expect(selectArg).toHaveProperty('adjustedHours')
     expect(selectArg).toHaveProperty('billingRate')
     expect(selectArg).toHaveProperty('costRate')
