@@ -343,16 +343,8 @@
     {
       "idx": 47,
       "version": "7",
-      "when": 1781942400000,
-      "tag": "0047_project_costs_withdrawals",
-      "breakpoints": true,
-      "dialect": "postgresql"
-    },
-    {
-      "idx": 48,
-      "version": "7",
       "when": 1781942400001,
-      "tag": "0048_allow_office_file_types",
+      "tag": "0047_allow_office_file_types",
       "breakpoints": true,
       "dialect": "postgresql"
     }
