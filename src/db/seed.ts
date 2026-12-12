@@ -40,7 +40,7 @@ async function seed() {
     { key: 'must_change_password_on_create', value: 'true' },
     { key: 'login_history_retention_days', value: '90' },
     { key: 'max_upload_size_mb', value: '5' },
-    { key: 'allowed_file_types', value: 'image/jpeg,image/png,image/webp,application/pdf' },
+    { key: 'allowed_file_types', value: 'image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv' },
   ]).onConflictDoNothing();
   logger.info('Platform settings seeded');
 
