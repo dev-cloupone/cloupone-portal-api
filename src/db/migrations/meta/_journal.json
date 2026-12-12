@@ -339,6 +339,14 @@
       "tag": "0046_fix_adjusted_time_backfill",
       "breakpoints": true,
       "dialect": "postgresql"
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1781942400001,
+      "tag": "0047_allow_office_file_types",
+      "breakpoints": true,
+      "dialect": "postgresql"
     }
   ]
 }

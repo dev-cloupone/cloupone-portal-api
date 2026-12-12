@@ -20,7 +20,7 @@ export async function uploadFile(
 ) {
   // Validate against platform settings
   const maxSizeMb = parseInt(await getSetting('max_upload_size_mb') || '5', 10);
-  const allowedTypes = (await getSetting('allowed_file_types') || 'image/jpeg,image/png,image/webp,application/pdf').split(',');
+  const allowedTypes = (await getSetting('allowed_file_types') || 'image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv').split(',');
 
   if (file.size > maxSizeMb * 1024 * 1024) {
     throw new AppError(`Arquivo excede o tamanho máximo de ${maxSizeMb}MB.`, 400, 'FILE_TOO_LARGE');
