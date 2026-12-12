@@ -347,6 +347,14 @@
       "tag": "0047_allow_office_file_types",
       "breakpoints": true,
       "dialect": "postgresql"
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1781942400002,
+      "tag": "0048_project_costs_withdrawals",
+      "breakpoints": true,
+      "dialect": "postgresql"
     }
   ]
 }
