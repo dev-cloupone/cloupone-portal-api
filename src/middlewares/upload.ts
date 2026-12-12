@@ -23,7 +23,7 @@ function buildStorage(): multer.StorageEngine {
         const id = crypto.randomUUID();
         cb(null, `uploads/${type}/${id}/${file.originalname}`);
       },
-      contentType: multerS3.AUTO_CONTENT_TYPE,
+      contentType: (_req, file, cb) => cb(null, file.mimetype),
     });
   }
 
